@@ -1,0 +1,336 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 100 && slug.matches('^[a-z0-9-]+$');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validation Blueprint: Profile
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['id', 'fullName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'fullName', 'email', 'studioName', 'avatarUrl', 'defaultCameraModel', 'createdAt', 'updatedAt'])
+        && data.id == userId
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && isValidOptionalString(data, 'studioName', 120)
+        && isValidOptionalString(data, 'avatarUrl', 500)
+        && isValidOptionalString(data, 'defaultCameraModel', 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Event
+    function isValidEvent(data, eventId) {
+      return data.keys().hasAll(['id', 'photographerId', 'name', 'eventDate', 'photographerName', 'status', 'slug', 'isPublic', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'photographerId', 'name', 'description', 'eventDate', 'location', 'photographerName', 'coverImage', 'status', 'slug', 'isPublic', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.id == eventId
+        && data.photographerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && isValidOptionalString(data, 'description', 1200)
+        && data.eventDate is string && data.eventDate.size() >= 4 && data.eventDate.size() <= 32
+        && isValidOptionalString(data, 'location', 160)
+        && data.photographerName is string && data.photographerName.size() >= 1 && data.photographerName.size() <= 120
+        && isValidOptionalString(data, 'coverImage', 500)
+        && data.status in ['draft', 'active', 'archived']
+        && isValidSlug(data.slug)
+        && data.isPublic is bool
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Gallery
+    function isValidGallery(data, galleryId) {
+      return data.keys().hasAll(['id', 'photographerId', 'eventId', 'title', 'slug', 'eventDate', 'isPublic', 'isPublished', 'hasPassword', 'downloadsEnabled', 'isArchived', 'photoCount', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'photographerId', 'eventId', 'title', 'slug', 'description', 'eventDate', 'coverImage', 'isPublic', 'isPublished', 'hasPassword', 'downloadsEnabled', 'isArchived', 'photoCount', 'accentTone', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.id == galleryId
+        && data.photographerId == request.auth.uid
+        && isValidId(data.eventId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isValidSlug(data.slug)
+        && isValidOptionalString(data, 'description', 1200)
+        && data.eventDate is string && data.eventDate.size() >= 4 && data.eventDate.size() <= 32
+        && isValidOptionalString(data, 'coverImage', 500)
+        && data.isPublic is bool
+        && data.isPublished is bool
+        && data.hasPassword is bool
+        && data.downloadsEnabled is bool
+        && data.isArchived is bool
+        && data.photoCount is number && data.photoCount >= 0 && data.photoCount <= 100000
+        && isValidOptionalString(data, 'accentTone', 40)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Photo
+    function isValidPhoto(data, photoId) {
+      return data.keys().hasAll(['id', 'photographerId', 'eventId', 'galleryId', 'originalFilename', 'internalFilename', 'storagePath', 'thumbnailPath', 'fileSize', 'mimeType', 'uploadStatus', 'isGalleryPublic', 'isDemo', 'capturedAt', 'createdAt'])
+        && data.keys().hasOnly(['id', 'photographerId', 'eventId', 'galleryId', 'originalFilename', 'internalFilename', 'storagePath', 'thumbnailPath', 'fileSize', 'mimeType', 'uploadStatus', 'isGalleryPublic', 'isDemo', 'capturedAt', 'createdAt'])
+        && data.id == photoId
+        && data.photographerId == request.auth.uid
+        && isValidId(data.eventId)
+        && isValidId(data.galleryId)
+        && data.originalFilename is string && data.originalFilename.size() >= 1 && data.originalFilename.size() <= 240
+        && data.internalFilename is string && data.internalFilename.size() >= 1 && data.internalFilename.size() <= 240
+        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 500
+        && data.thumbnailPath is string && data.thumbnailPath.size() >= 1 && data.thumbnailPath.size() <= 500
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 209715200
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80
+        && data.uploadStatus in ['queued', 'uploading', 'completed', 'failed']
+        && data.isGalleryPublic is bool
+        && data.isDemo is bool
+        && data.capturedAt is string && data.capturedAt.size() >= 4 && data.capturedAt.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CaptureSession
+    function isValidCaptureSession(data, sessionId) {
+      return data.keys().hasAll(['id', 'photographerId', 'galleryId', 'deviceName', 'cameraModel', 'status', 'receivedCount', 'uploadedCount', 'failedCount', 'startedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'photographerId', 'galleryId', 'deviceName', 'cameraModel', 'status', 'receivedCount', 'uploadedCount', 'failedCount', 'startedAt', 'endedAt', 'updatedAt'])
+        && data.id == sessionId
+        && data.photographerId == request.auth.uid
+        && isValidId(data.galleryId)
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 120
+        && data.cameraModel is string && data.cameraModel.size() >= 1 && data.cameraModel.size() <= 120
+        && data.status in ['disconnected', 'connected', 'waiting', 'receiving', 'uploading', 'synced', 'paused', 'ended', 'error']
+        && data.receivedCount is number && data.receivedCount >= 0 && data.receivedCount <= 100000
+        && data.uploadedCount is number && data.uploadedCount >= 0 && data.uploadedCount <= 100000
+        && data.failedCount is number && data.failedCount >= 0 && data.failedCount <= 100000
+        && data.startedAt is timestamp
+        && isValidOptionalString(data, 'endedAt', 64)
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UploadQueueItem
+    function isValidUploadQueueItem(data, queueId) {
+      return data.keys().hasAll(['id', 'photographerId', 'galleryId', 'eventId', 'photoId', 'filename', 'fileSize', 'mimeType', 'status', 'attempts', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'photographerId', 'galleryId', 'eventId', 'photoId', 'filename', 'fileSize', 'mimeType', 'status', 'attempts', 'errorMessage', 'createdAt', 'updatedAt'])
+        && data.id == queueId
+        && data.photographerId == request.auth.uid
+        && isValidId(data.galleryId)
+        && isValidId(data.eventId)
+        && isValidId(data.photoId)
+        && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 240
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 209715200
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80
+        && data.status in ['pending', 'uploading', 'completed', 'failed']
+        && data.attempts is number && data.attempts >= 0 && data.attempts <= 50
+        && isValidOptionalString(data, 'errorMessage', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: GalleryAnalytic
+    function isValidGalleryAnalytic(data, analyticId) {
+      return data.keys().hasAll(['id', 'photographerId', 'galleryId', 'eventType', 'createdAt'])
+        && data.keys().hasOnly(['id', 'photographerId', 'galleryId', 'eventType', 'photoId', 'createdAt'])
+        && data.id == analyticId
+        && isValidId(data.photographerId)
+        && isValidId(data.galleryId)
+        && data.eventType in ['view', 'download', 'share']
+        && isValidOptionalString(data, 'photoId', 128)
+        && data.createdAt is timestamp;
+    }
+
+    // Collection: profiles (Strictly private to owner)
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'studioName', 'avatarUrl', 'defaultCameraModel', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Collection: events (Strictly owner-managed)
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && isOwner(existing().photographerId);
+      allow list: if isSignedIn() && existing().photographerId == request.auth.uid;
+      allow create: if isValidId(eventId)
+        && isSignedIn()
+        && isValidEvent(incoming(), eventId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId)
+        && isOwner(existing().photographerId)
+        && isValidEvent(incoming(), eventId)
+        && incoming().id == existing().id
+        && incoming().photographerId == existing().photographerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'eventDate', 'location', 'photographerName', 'coverImage', 'status', 'slug', 'isPublic', 'updatedAt']);
+      allow delete: if isValidId(eventId) && isOwner(existing().photographerId);
+    }
+
+    // Collection: galleries (Owner full access; Public guests read published public galleries)
+    match /galleries/{galleryId} {
+      allow get: if isValidId(galleryId) && (
+        isOwner(existing().photographerId) ||
+        (existing().isPublic == true && existing().isPublished == true && existing().isArchived == false)
+      );
+      allow list: if (isSignedIn() && existing().photographerId == request.auth.uid)
+        || (existing().isPublic == true && existing().isPublished == true && existing().isArchived == false);
+      allow create: if isValidId(galleryId)
+        && isSignedIn()
+        && isValidGallery(incoming(), galleryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/events/$(incoming().eventId))
+        && getAfter(/databases/$(database)/documents/events/$(incoming().eventId)).data.photographerId == request.auth.uid;
+      allow update: if isValidId(galleryId)
+        && isOwner(existing().photographerId)
+        && isValidGallery(incoming(), galleryId)
+        && incoming().id == existing().id
+        && incoming().photographerId == existing().photographerId
+        && incoming().eventId == existing().eventId
+        && incoming().isDemo == existing().isDemo
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'description', 'eventDate', 'coverImage', 'accentTone',
+          'isPublic', 'isPublished', 'hasPassword', 'downloadsEnabled', 'isArchived',
+          'photoCount', 'updatedAt'
+        ]);
+      allow delete: if isValidId(galleryId) && isOwner(existing().photographerId);
+    }
+
+    // Collection: photos (Owner full access; Public guests read completed photos in public galleries)
+    match /photos/{photoId} {
+      allow get: if isValidId(photoId) && (
+        isOwner(existing().photographerId) ||
+        (existing().isGalleryPublic == true && existing().uploadStatus == 'completed')
+      );
+      allow list: if (isSignedIn() && existing().photographerId == request.auth.uid)
+        || (existing().isGalleryPublic == true && existing().uploadStatus == 'completed');
+      allow create: if isValidId(photoId)
+        && isSignedIn()
+        && isValidPhoto(incoming(), photoId)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/galleries/$(incoming().galleryId))
+        && getAfter(/databases/$(database)/documents/galleries/$(incoming().galleryId)).data.photographerId == request.auth.uid;
+      allow update: if isValidId(photoId)
+        && isOwner(existing().photographerId)
+        && isValidPhoto(incoming(), photoId)
+        && incoming().id == existing().id
+        && incoming().photographerId == existing().photographerId
+        && incoming().eventId == existing().eventId
+        && incoming().galleryId == existing().galleryId
+        && incoming().isDemo == existing().isDemo
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['uploadStatus'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['isGalleryPublic'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['storagePath', 'thumbnailPath', 'uploadStatus'])
+        );
+      allow delete: if isValidId(photoId) && isOwner(existing().photographerId);
+    }
+
+    // Collection: capture_sessions (Strictly owner-managed, terminal 'ended' lock)
+    match /capture_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isOwner(existing().photographerId);
+      allow list: if isSignedIn() && existing().photographerId == request.auth.uid;
+      allow create: if isValidId(sessionId)
+        && isSignedIn()
+        && isValidCaptureSession(incoming(), sessionId)
+        && incoming().startedAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/galleries/$(incoming().galleryId))
+        && getAfter(/databases/$(database)/documents/galleries/$(incoming().galleryId)).data.photographerId == request.auth.uid;
+      allow update: if isValidId(sessionId)
+        && isOwner(existing().photographerId)
+        && existing().status != 'ended'
+        && isValidCaptureSession(incoming(), sessionId)
+        && incoming().id == existing().id
+        && incoming().photographerId == existing().photographerId
+        && incoming().galleryId == existing().galleryId
+        && incoming().startedAt == existing().startedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'receivedCount', 'uploadedCount', 'failedCount', 'endedAt', 'updatedAt']);
+      allow delete: if isValidId(sessionId) && isOwner(existing().photographerId);
+    }
+
+    // Collection: upload_queue (Strictly owner-managed)
+    match /upload_queue/{queueId} {
+      allow get: if isValidId(queueId) && isOwner(existing().photographerId);
+      allow list: if isSignedIn() && existing().photographerId == request.auth.uid;
+      allow create: if isValidId(queueId)
+        && isSignedIn()
+        && isValidUploadQueueItem(incoming(), queueId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/galleries/$(incoming().galleryId))
+        && getAfter(/databases/$(database)/documents/galleries/$(incoming().galleryId)).data.photographerId == request.auth.uid;
+      allow update: if isValidId(queueId)
+        && isOwner(existing().photographerId)
+        && isValidUploadQueueItem(incoming(), queueId)
+        && incoming().id == existing().id
+        && incoming().photographerId == existing().photographerId
+        && incoming().galleryId == existing().galleryId
+        && incoming().eventId == existing().eventId
+        && incoming().photoId == existing().photoId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'attempts', 'errorMessage', 'updatedAt']);
+      allow delete: if isValidId(queueId) && isOwner(existing().photographerId);
+    }
+
+    // Collection: gallery_analytics (Owner reads; public visitors can record views/downloads/shares on published galleries)
+    match /gallery_analytics/{analyticId} {
+      allow get: if isValidId(analyticId) && isOwner(existing().photographerId);
+      allow list: if isSignedIn() && existing().photographerId == request.auth.uid;
+      allow create: if isValidId(analyticId)
+        && isValidGalleryAnalytic(incoming(), analyticId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/galleries/$(incoming().galleryId))
+        && get(/databases/$(database)/documents/galleries/$(incoming().galleryId)).data.photographerId == incoming().photographerId
+        && (
+          isOwner(incoming().photographerId) ||
+          (
+            get(/databases/$(database)/documents/galleries/$(incoming().galleryId)).data.isPublic == true &&
+            get(/databases/$(database)/documents/galleries/$(incoming().galleryId)).data.isPublished == true
+          )
+        );
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "FRAME",
+  "description": "Plataforma SaaS editorial para galerias fotográficas instantâneas e entrega em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

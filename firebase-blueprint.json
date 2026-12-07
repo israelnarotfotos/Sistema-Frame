@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Photographer studio profile linked to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "studioName": { "type": "string", "maxLength": 120 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "defaultCameraModel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "email", "createdAt", "updatedAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Photography event managed by a photographer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "photographerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "eventDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "location": { "type": "string", "maxLength": 160 },
+        "photographerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "active", "archived"] },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9-]+$" },
+        "isPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "photographerId", "name", "eventDate", "photographerName", "status", "slug", "isPublic", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Gallery": {
+      "title": "Gallery",
+      "description": "Public or private photo gallery attached to an event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "photographerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9-]+$" },
+        "description": { "type": "string", "maxLength": 1200 },
+        "eventDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "isPublic": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "hasPassword": { "type": "boolean" },
+        "downloadsEnabled": { "type": "boolean" },
+        "isArchived": { "type": "boolean" },
+        "photoCount": { "type": "number" },
+        "accentTone": { "type": "string", "maxLength": 40 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "photographerId", "eventId", "title", "slug", "eventDate", "isPublic", "isPublished", "hasPassword", "downloadsEnabled", "isArchived", "photoCount", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Photo": {
+      "title": "Photo",
+      "description": "Individual photograph stored in an event gallery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "photographerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "galleryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "originalFilename": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "internalFilename": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "storagePath": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "thumbnailPath": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "fileSize": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "uploadStatus": { "type": "string", "enum": ["queued", "uploading", "completed", "failed"] },
+        "isGalleryPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "capturedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "photographerId", "eventId", "galleryId", "originalFilename", "internalFilename", "storagePath", "thumbnailPath", "fileSize", "mimeType", "uploadStatus", "isGalleryPublic", "isDemo", "capturedAt", "createdAt"]
+    },
+    "CaptureSession": {
+      "title": "CaptureSession",
+      "description": "Linked capture session between camera/iPhone and a destination gallery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "photographerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "galleryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "cameraModel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["disconnected", "connected", "waiting", "receiving", "uploading", "synced", "paused", "ended", "error"] },
+        "receivedCount": { "type": "number" },
+        "uploadedCount": { "type": "number" },
+        "failedCount": { "type": "number" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "photographerId", "galleryId", "deviceName", "cameraModel", "status", "receivedCount", "uploadedCount", "failedCount", "startedAt", "updatedAt"]
+    },
+    "UploadQueueItem": {
+      "title": "UploadQueueItem",
+      "description": "Persistent transfer queue entry for automatic retry and deduplication.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "photographerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "galleryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "photoId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "filename": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "fileSize": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "uploading", "completed", "failed"] },
+        "attempts": { "type": "number" },
+        "errorMessage": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "photographerId", "galleryId", "eventId", "photoId", "filename", "fileSize", "mimeType", "status", "attempts", "createdAt", "updatedAt"]
+    },
+    "GalleryAnalytic": {
+      "title": "GalleryAnalytic",
+      "description": "View, download, and share telemetry events for a gallery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "photographerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "galleryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventType": { "type": "string", "enum": ["view", "download", "share"] },
+        "photoId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "photographerId", "galleryId", "eventType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Private photographer profile data isolated by UID."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Photographer events."
+    },
+    "/galleries/{galleryId}": {
+      "schema": { "$ref": "#/entities/Gallery" },
+      "description": "Event galleries with public/published visibility flags."
+    },
+    "/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/Photo" },
+      "description": "Photographs belonging to specific events and galleries."
+    },
+    "/capture_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/CaptureSession" },
+      "description": "Active and historical capture sessions."
+    },
+    "/upload_queue/{queueId}": {
+      "schema": { "$ref": "#/entities/UploadQueueItem" },
+      "description": "Persistent transfer queue records."
+    },
+    "/gallery_analytics/{analyticId}": {
+      "schema": { "$ref": "#/entities/GalleryAnalytic" },
+      "description": "Guest gallery views, downloads, and share logs."
+    }
+  }
+}
